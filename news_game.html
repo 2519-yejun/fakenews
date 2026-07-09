@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>뉴스 판별 카드 게임</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #eef2ff, #f8fafc);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .game-container {
+      width: 90%;
+      max-width: 420px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 26px;
+      margin-bottom: 20px;
+      color: #1e293b;
+    }
+
+    .card {
+      background: white;
+      border-radius: 22px;
+      padding: 24px;
+      min-height: 360px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: transform 0.35s ease, background-color 0.35s ease;
+    }
+
+    .card.correct {
+      background-color: #dcfce7;
+      transform: translateX(18px) rotate(2deg);
+    }
+
+    .card.wrong {
+      background-color: #fee2e2;
+      transform: translateX(-18px) rotate(-2deg);
+    }
+
+    .card img {
+      width: 100%;
+      max-height: 190px;
+      object-fit: cover;
+      border-radius: 15px;
+      margin-bottom: 18px;
+    }
+
+    .headline {
+      font-size: 22px;
+      font-weight: bold;
+      line-height: 1.4;
+      color: #0f172a;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 14px;
+      margin-top: 22px;
+      justify-content: center;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 13px 28px;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .real-btn {
+      background-color: #2563eb;
+      color: white;
+    }
+
+    .fake-btn {
+      background-color: #ef4444;
+      color: white;
+    }
+
+    .reason {
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 16px;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .next-btn {
+      margin-top: 16px;
+      background-color: #0f172a;
+      color: white;
+      display: none;
+    }
+
+    .score {
+      font-size: 24px;
+      font-weight: bold;
+      color: #0f172a;
+      margin-top: 20px;
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="game-container">
+    <h1>뉴스 판별 게임</h1>
+
+    <div id="card" class="card">
+      <div id="content"></div>
+    </div>
+
+    <div class="buttons">
+      <button class="real-btn" id="realBtn">진짜</button>
+      <button class="fake-btn" id="fakeBtn">가짜</button>
+    </div>
+
+    <div id="reason" class="reason"></div>
+
+    <button id="nextBtn" class="next-btn">다음 뉴스</button>
+
+    <div id="score" class="score"></div>
+  </div>
+
+  <script>
+    const newsData = [
+      {
+        "headline": "우주로 간 고양국제고등학교 학생들",
+        "isFake": true,
+        "reason": "아직 고등학생이 우주로 가는건 말이 안됨.",
+        "image": "우주.png"
+      },
+      {
+        "headline": "박은빈♥양세종, '동갑내기' 커플 탄생… 팬들 환호",
+        "isFake": true,
+        "reason": "실제가 아니라 드라마.",
+        "image": "2번.jpg"
+      }
+    ];
+
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const card = document.getElementById("card");
+    const content = document.getElementById("content");
+    const reasonBox = document.getElementById("reason");
+    const realBtn = document.getElementById("realBtn");
+    const fakeBtn = document.getElementById("fakeBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const scoreBox = document.getElementById("score");
+
+    function showNews() {
+      const news = newsData[currentIndex];
+
+      card.className = "card";
+      reasonBox.style.display = "none";
+      nextBtn.style.display = "none";
+      answered = false;
+
+      realBtn.disabled = false;
+      fakeBtn.disabled = false;
+
+      let html = "";
+
+      if (news.image !== null) {
+        html += `<img src="${news.image}" alt="뉴스 이미지">`;
+      }
+
+      html += `<div class="headline">${news.headline}</div>`;
+      content.innerHTML = html;
+    }
+
+    function checkAnswer(userChoiceFake) {
+      if (answered) return;
+
+      answered = true;
+
+      const news = newsData[currentIndex];
+      const isCorrect = userChoiceFake === news.isFake;
+
+      if (isCorrect) {
+        score++;
+        card.classList.add("correct");
+      } else {
+        card.classList.add("wrong");
+      }
+
+      reasonBox.innerHTML = `
+        <strong>${isCorrect ? "정답!" : "오답!"}</strong><br>
+        ${news.reason}
+      `;
+      reasonBox.style.display = "block";
+
+      realBtn.disabled = true;
+      fakeBtn.disabled = true;
+
+      if (currentIndex === newsData.length - 1) {
+        nextBtn.textContent = "결과 보기";
+      } else {
+        nextBtn.textContent = "다음 뉴스";
+      }
+
+      nextBtn.style.display = "inline-block";
+    }
+
+    function nextNews() {
+      currentIndex++;
+
+      if (currentIndex < newsData.length) {
+        showNews();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      card.style.display = "none";
+      document.querySelector(".buttons").style.display = "none";
+      reasonBox.style.display = "none";
+      nextBtn.style.display = "none";
+
+      scoreBox.textContent = `${newsData.length}개 중 ${score}개 맞혔습니다!`;
+      scoreBox.style.display = "block";
+    }
+
+    realBtn.addEventListener("click", () => checkAnswer(false));
+    fakeBtn.addEventListener("click", () => checkAnswer(true));
+    nextBtn.addEventListener("click", nextNews);
+
+    showNews();
+  </script>
+</body>
+</html>
